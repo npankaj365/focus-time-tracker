@@ -143,17 +143,21 @@ class TaskManager {
     async deleteTask(taskId) {
         const tasks = await this.getTodaysTasks();
         let found = false;
+        let removedTask = null;
         
         for (const priority in tasks) {
             const taskIndex = tasks[priority].findIndex(t => t.id === taskId);
             if (taskIndex !== -1) {
+                removedTask = tasks[priority][taskIndex];
                 tasks[priority].splice(taskIndex, 1);
                 found = true;
                 break;
             }
         }
         
-        if (found) {
+        if (found && removedTask) {
+            // Track this task as manually removed to prevent carry-over
+            await this.trackRemovedTask(removedTask);
             await this.saveTodaysTasks(tasks);
         }
         
@@ -174,9 +178,10 @@ class TaskManager {
 
     // Carry over incomplete tasks from previous days
     async carryOverIncompleteTasks() {
-        const data = await chrome.storage.local.get(['dailyTasks', 'lastCarryOverDate']);
+        const data = await chrome.storage.local.get(['dailyTasks', 'lastCarryOverDate', 'removedTasks']);
         const allTasks = data.dailyTasks || {};
         const lastCarryOverDate = data.lastCarryOverDate;
+        const removedTasks = data.removedTasks || [];
         const today = this.getTodayString();
         
         // Only carry over once per day
@@ -196,10 +201,17 @@ class TaskManager {
                 const incompleteTasks = dayTasks[priority].filter(t => !t.completed);
                 
                 for (const task of incompleteTasks) {
+                    // Check if this task was manually removed
+                    const wasRemoved = removedTasks.some(removed => 
+                        removed.text === task.text && 
+                        removed.category === task.category && 
+                        removed.priority === task.priority
+                    );
+                    
                     // Check if this task already exists in today's tasks (by text)
                     const exists = todaysTasks[priority].some(t => t.text === task.text);
                     
-                    if (!exists) {
+                    if (!exists && !wasRemoved) {
                         // Carry over the task
                         todaysTasks[priority].push({
                             ...task,
@@ -302,9 +314,41 @@ class TaskManager {
         };
     }
 
+    // Track a manually removed task to prevent carry-over
+    async trackRemovedTask(task) {
+        const data = await chrome.storage.local.get('removedTasks');
+        const removedTasks = data.removedTasks || [];
+        
+        // Add the task signature to the removed list
+        const taskSignature = {
+            text: task.text,
+            category: task.category,
+            priority: task.priority,
+            removedAt: Date.now(),
+            originalDate: task.date
+        };
+        
+        // Avoid duplicates
+        const exists = removedTasks.some(removed => 
+            removed.text === task.text && 
+            removed.category === task.category && 
+            removed.priority === task.priority
+        );
+        
+        if (!exists) {
+            removedTasks.push(taskSignature);
+            
+            // Keep only recent removals (last 30 days) to prevent storage bloat
+            const thirtyDaysAgo = Date.now() - (30 * 24 * 60 * 60 * 1000);
+            const recentRemovals = removedTasks.filter(removed => removed.removedAt > thirtyDaysAgo);
+            
+            await chrome.storage.local.set({ removedTasks: recentRemovals });
+        }
+    }
+
     // Clear all task data
     async clearAllTasks() {
-        await chrome.storage.local.remove(['dailyTasks', 'taskArchive', 'lastCarryOverDate', 'lastArchiveDate']);
+        await chrome.storage.local.remove(['dailyTasks', 'taskArchive', 'lastCarryOverDate', 'lastArchiveDate', 'removedTasks']);
         this.notifyListeners('tasksCleared');
     }
 
