@@ -43,3 +43,15 @@ func chimeDirs() []string {
 	dirs = append(dirs, dataDir())
 	return dirs
 }
+
+// enableDND turns on Do Not Disturb via macOS Shortcuts.
+// Requires a one-time Shortcut named "Focus DND On" (Set Focus → DND → Turn On).
+func enableDND() {
+	exec.Command("shortcuts", "run", "Focus DND On").Run()
+}
+
+// disableDND turns off Do Not Disturb via macOS Shortcuts.
+// Requires a one-time Shortcut named "Focus DND Off" (Set Focus → DND → Turn Off).
+func disableDND() {
+	exec.Command("shortcuts", "run", "Focus DND Off").Run()
+}

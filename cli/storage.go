@@ -160,6 +160,18 @@ func appendSession(session Session) error {
 		isNew = true
 	}
 
+	// Ensure file ends with newline before appending (extension exports may not)
+	if !isNew {
+		if raw, err := os.ReadFile(path); err == nil && len(raw) > 0 && raw[len(raw)-1] != '\n' {
+			// Open briefly to append the missing newline
+			fix, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY, 0644)
+			if err == nil {
+				fix.WriteString("\n")
+				fix.Close()
+			}
+		}
+	}
+
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err != nil {
 		return err

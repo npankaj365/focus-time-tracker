@@ -146,6 +146,35 @@ The options page uses Chart.js (loaded locally from `vendor/chart.js`) to displa
 - **Smart Display**: Under 60 minutes shows minutes only
 - **No Days**: Simplified format focusing on hours/minutes
 
+## CLI Tool
+
+Minimal Go CLI (`cli/`) — fire-and-forget Pomodoro timer using macOS launchd.
+
+### Setup
+
+```bash
+cd cli
+go build -o focus .
+cp focus /usr/local/bin/        # or anywhere on PATH
+cp ../chime.mp3 "$(dirname "$(which focus)")"  # optional: place chime next to binary
+```
+
+### Usage
+
+```
+focus start [minutes] [-c category]   # default: 25min, Uncategorized
+focus stop                             # cancel timer, discard session
+focus status                           # timer state + today's summary
+focus stats                            # today/week/month vs previous period
+```
+
+### How it works
+
+- `focus start` writes state to `~/.focus/state.json`, installs a launchd plist, exits
+- launchd fires `focus _complete` at the scheduled minute, which saves the session, plays chime, shows macOS notification
+- Sessions stored in `~/.focus/sessions.csv` — same CSV format as the extension's export (bidirectional compatible)
+- Chime lookup: next to binary > `~/.focus/chime.mp3` > system Glass.aiff
+
 ## Extension Permissions
 
 Required permissions in manifest.json:

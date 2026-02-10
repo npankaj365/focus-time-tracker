@@ -33,7 +33,7 @@ func main() {
 
 func parseStartArgs(args []string) (int, string) {
 	minutes := 25
-	category := "Uncategorized"
+	category := "Research"
 
 	i := 0
 	for i < len(args) {

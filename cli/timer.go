@@ -19,8 +19,15 @@ func cmdStart(minutes int, category string) {
 			fmt.Fprintf(os.Stderr, "Timer already running (%s remaining). Stop it first.\n", formatDuration(remaining))
 			os.Exit(1)
 		}
-		// Timer should have completed but _complete didn't fire — clean up
+		// Timer should have completed but _complete didn't fire — save session and clean up
+		session := Session{
+			Duration: state.Duration,
+			Category: state.Category,
+			EndTime:  state.EndTime,
+		}
+		appendSession(session)
 		cleanupPlist()
+		fmt.Printf("Saved missed session: %s (%s)\n", formatSeconds(state.Duration), state.Category)
 	}
 
 	now := time.Now()
@@ -45,6 +52,8 @@ func cmdStart(minutes int, category string) {
 		os.Exit(1)
 	}
 
+	enableDND()
+
 	fmt.Printf("Timer started: %d minutes (%s)\n", minutes, category)
 	fmt.Printf("Ends at %s\n", endTime.Format("15:04"))
 }
@@ -63,6 +72,7 @@ func cmdStop() {
 
 	cleanupPlist()
 	writeState(State{IsRunning: false})
+	disableDND()
 	fmt.Println("Timer cancelled.")
 }
 
@@ -85,6 +95,7 @@ func cmdComplete() {
 	appendSession(session)
 	writeState(State{IsRunning: false})
 	cleanupPlist()
+	disableDND()
 	notifyComplete(state.Duration, state.Category)
 }
 

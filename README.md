@@ -93,6 +93,35 @@ A Chrome extension that helps you track focused work time using the Pomodoro tec
 - Hidden comparisons when no previous period data exists
 - Streamlined timer controls with better visual feedback
 
+## 💻 CLI Tool
+
+Minimal Go CLI for terminal-based focus tracking. No browser needed.
+
+### Setup
+
+```bash
+cd cli
+go build -o focus .
+cp focus /usr/local/bin/
+# Optional: place chime.mp3 next to the binary for completion sound
+cp ../chime.mp3 "$(dirname "$(which focus)")"
+```
+
+### Commands
+
+```
+focus start [minutes] [-c category]   # Start timer (default: 25min)
+focus stop                             # Cancel running timer
+focus status                           # Timer state + today's summary
+focus stats                            # Today/week/month vs previous periods
+```
+
+### How it works
+
+- **Fire-and-forget**: `focus start` schedules a macOS launchd job and exits. Your terminal is free.
+- **Notification**: When the timer completes, you get a macOS notification with a nudge ("Take a break.", "Stretch now.", etc.) and a chime sound.
+- **CSV compatible**: Sessions stored in `~/.focus/sessions.csv` using the same format as the extension's CSV export/import — data is portable between both.
+
 ## 🏗️ Architecture
 
 Built with:
