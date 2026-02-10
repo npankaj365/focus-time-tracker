@@ -14,3 +14,6 @@ gong.mp3
 # IDE
 .idea/
 .vscode/
+
+# CLI build artifacts
+cli/focus
