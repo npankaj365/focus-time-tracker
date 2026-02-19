@@ -15,7 +15,7 @@ func plistPath() string {
 	return filepath.Join(home, "Library", "LaunchAgents", plistLabel+".plist")
 }
 
-func installPlist(endTime time.Time) error {
+func installPlist(endTime time.Time, sessionID string) error {
 	exePath, err := os.Executable()
 	if err != nil {
 		return fmt.Errorf("cannot determine executable path: %w", err)
@@ -31,6 +31,7 @@ func installPlist(endTime time.Time) error {
     <array>
         <string>%s</string>
         <string>_complete</string>
+        <string>%s</string>
     </array>
     <key>StartCalendarInterval</key>
     <dict>
@@ -48,7 +49,7 @@ func installPlist(endTime time.Time) error {
     <key>StandardErrorPath</key>
     <string>/tmp/focus-timer.log</string>
 </dict>
-</plist>`, plistLabel, exePath,
+</plist>`, plistLabel, exePath, sessionID,
 		endTime.Month(), endTime.Day(), endTime.Hour(), endTime.Minute())
 
 	if err := os.MkdirAll(filepath.Dir(plistPath()), 0755); err != nil {
@@ -59,16 +60,23 @@ func installPlist(endTime time.Time) error {
 		return err
 	}
 
-	cmd := exec.Command("launchctl", "load", plistPath())
+	uid := os.Getuid()
+	domain := fmt.Sprintf("gui/%d", uid)
+
+	// Bootout any stale job first (ignore error if not loaded)
+	exec.Command("launchctl", "bootout", domain+"/"+plistLabel).Run()
+
+	cmd := exec.Command("launchctl", "bootstrap", domain, plistPath())
 	if out, err := cmd.CombinedOutput(); err != nil {
-		return fmt.Errorf("launchctl load failed: %s %w", string(out), err)
+		return fmt.Errorf("launchctl bootstrap failed: %s %w", string(out), err)
 	}
 
 	return nil
 }
 
 func cleanupPlist() {
-	path := plistPath()
-	exec.Command("launchctl", "unload", path).Run()
-	os.Remove(path)
+	uid := os.Getuid()
+	target := fmt.Sprintf("gui/%d/%s", uid, plistLabel)
+	exec.Command("launchctl", "bootout", target).Run()
+	os.Remove(plistPath())
 }

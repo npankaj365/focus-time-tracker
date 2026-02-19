@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"math/rand"
 	"os"
 	"time"
 )
@@ -33,8 +34,11 @@ func cmdStart(minutes int, category string) {
 	now := time.Now()
 	endTime := now.Add(time.Duration(minutes) * time.Minute)
 
+	sessionID := fmt.Sprintf("%d-%d", now.UnixMilli(), rand.Intn(10000))
+
 	newState := State{
 		IsRunning: true,
+		SessionID: sessionID,
 		StartTime: now.UnixMilli(),
 		EndTime:   endTime.UnixMilli(),
 		Duration:  minutes * 60,
@@ -46,7 +50,7 @@ func cmdStart(minutes int, category string) {
 		os.Exit(1)
 	}
 
-	if err := installPlist(endTime); err != nil {
+	if err := installPlist(endTime, sessionID); err != nil {
 		writeState(State{IsRunning: false})
 		fmt.Fprintf(os.Stderr, "Error scheduling timer: %v\n", err)
 		os.Exit(1)
@@ -76,13 +80,13 @@ func cmdStop() {
 	fmt.Println("Timer cancelled.")
 }
 
-func cmdComplete() {
+func cmdComplete(sessionID string) {
 	state, err := readState()
 	if err != nil {
 		os.Exit(1)
 	}
 
-	if !state.IsRunning {
+	if !state.IsRunning || (sessionID != "" && state.SessionID != sessionID) {
 		return
 	}
 
@@ -94,9 +98,10 @@ func cmdComplete() {
 
 	appendSession(session)
 	writeState(State{IsRunning: false})
-	cleanupPlist()
 	disableDND()
 	notifyComplete(state.Duration, state.Category)
+	// cleanupPlist last — bootout kills the running job
+	cleanupPlist()
 }
 
 func cmdStatus() {

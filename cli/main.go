@@ -23,7 +23,11 @@ func main() {
 	case "stats":
 		cmdStats()
 	case "_complete":
-		cmdComplete()
+		sid := ""
+		if len(os.Args) > 2 {
+			sid = os.Args[2]
+		}
+		cmdComplete(sid)
 	default:
 		fmt.Fprintf(os.Stderr, "Unknown command: %s\n", os.Args[1])
 		printUsage()

@@ -12,6 +12,7 @@ import (
 
 type State struct {
 	IsRunning bool   `json:"isRunning"`
+	SessionID string `json:"sessionId,omitempty"`
 	StartTime int64  `json:"startTime,omitempty"`
 	EndTime   int64  `json:"endTime,omitempty"`
 	Duration  int    `json:"duration,omitempty"`
